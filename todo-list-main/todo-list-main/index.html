@@ -35,7 +35,7 @@
             <div class="input-section">
                 <input type="text" placeholder="Add a todo . . ." class="input input-bordered input-secondary w-full max-w-xs" />
                 <input type="date" class="input input-bordered input-secondary w-full max-w-xs schedule-date" />
-                <button class="btn btn-secondary add-task-button">
+                <button class="btn btn-secondary add-task-button" aria-label="Add task">
                     <i class="bx bx-plus bx-sm"></i>
                 </button>
             </div>
@@ -45,9 +45,9 @@
             <div class="dropdown">
                 <label tabindex="0" class="btn m-1">Filter</label>
                 <ul tabindex="0" class="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-52">
-                    <li onclick="filterTodos('all')"><a>All</a></li>
-                    <li onclick="filterTodos('pending')"><a>Pending</a></li>
-                    <li onclick="filterTodos('completed')"><a>Completed</a></li>
+                    <li><a>All</a></li>
+                    <li><a>Pending</a></li>
+                    <li><a>Completed</a></li>
                 </ul>
             </div>
             <button class="btn btn-secondary delete-all-btn">

@@ -23,7 +23,7 @@ class TodoManager {
   addTodo(task, dueDate) {
     const newTodo = {
       id: this.getRandomId(),
-      task: this.todoItemFormatter.formatTask(task),
+      task,
       dueDate: this.todoItemFormatter.formatDueDate(dueDate),
       completed: false,
       status: "pending",
@@ -33,10 +33,11 @@ class TodoManager {
     return newTodo;
   }
 
-  editTodo(id, updatedTask) {
+  editTodo(id, updatedTask, dueDate) {
     const todo = this.todos.find((t) => t.id === id);
     if (todo) {
       todo.task = updatedTask;
+      todo.dueDate = this.todoItemFormatter.formatDueDate(dueDate);
       this.saveToLocalStorage();
     }
     return todo;
@@ -99,6 +100,7 @@ class UIManager {
     this.alertMessage = document.querySelector(".alert-message");
     this.deleteAllBtn = document.querySelector(".delete-all-btn");
 
+    this.editingTodoId = null;
     this.addEventListeners();
     this.showAllTodos();
   }
@@ -111,7 +113,7 @@ class UIManager {
 
     // Event listener for pressing Enter key in the task input
     this.taskInput.addEventListener("keyup", (e) => {
-      if (e.keyCode === 13 && this.taskInput.value.length > 0) {
+      if (e.key === "Enter" && this.taskInput.value.length > 0) {
         this.handleAddTodo();
       }
     });
@@ -132,21 +134,26 @@ class UIManager {
   }
 
   handleAddTodo() {
-    const task = this.taskInput.value;
+    const task = this.taskInput.value.trim();
     const dueDate = this.dateInput.value;
     if (task === "") {
       this.showAlertMessage("Please enter a task", "error");
     } else {
-      const newTodo = this.todoManager.addTodo(task, dueDate);
+      const editing = this.editingTodoId;
+      if (editing) {
+        this.todoManager.editTodo(editing, task, dueDate);
+      } else {
+        this.todoManager.addTodo(task, dueDate);
+      }
+      this.resetEditor();
       this.showAllTodos();
-      this.taskInput.value = "";
-      this.dateInput.value = "";
-      this.showAlertMessage("Task added successfully", "success");
+      this.showAlertMessage(editing ? "Task updated successfully" : "Task added successfully", "success");
     }
   }
 
   handleClearAllTodos() {
     this.todoManager.clearAllTodos();
+    this.resetEditor();
     this.showAllTodos();
     this.showAlertMessage("All todos cleared successfully", "success");
   }
@@ -164,44 +171,46 @@ class UIManager {
       return;
     }
 
-    todos.forEach((todo) => {
-      this.todosListBody.innerHTML += `
-        <tr class="todo-item" data-id="${todo.id}">
-          <td>${this.todoItemFormatter.formatTask(todo.task)}</td>
-          <td>${this.todoItemFormatter.formatDueDate(todo.dueDate)}</td>
-          <td>${this.todoItemFormatter.formatStatus(todo.completed)}</td>
-          <td>
-            <button class="btn btn-warning btn-sm" onclick="uiManager.handleEditTodo('${todo.id}')">
-              <i class="bx bx-edit-alt bx-bx-xs"></i>    
-            </button>
-            <button class="btn btn-success btn-sm" onclick="uiManager.handleToggleStatus('${todo.id}')">
-              <i class="bx bx-check bx-xs"></i>
-            </button>
-            <button class="btn btn-error btn-sm" onclick="uiManager.handleDeleteTodo('${todo.id}')">
-              <i class="bx bx-trash bx-xs"></i>
-            </button>
-          </td>
-        </tr>
+    for (const todo of todos) {
+      const row = document.createElement("tr");
+      row.className = "todo-item";
+      row.dataset.id = todo.id;
+      const task = row.insertCell();
+      task.textContent = this.todoItemFormatter.formatTask(todo.task);
+      task.title = todo.task;
+      row.insertCell().textContent = this.todoItemFormatter.formatDueDate(todo.dueDate);
+      row.insertCell().textContent = this.todoItemFormatter.formatStatus(todo.completed);
+      const actions = row.insertCell();
+      actions.innerHTML = `
+        <button class="btn btn-warning btn-sm" aria-label="Edit task"><i class="bx bx-edit-alt bx-xs"></i></button>
+        <button class="btn btn-success btn-sm" aria-label="Toggle completion"><i class="bx bx-check bx-xs"></i></button>
+        <button class="btn btn-error btn-sm" aria-label="Delete task"><i class="bx bx-trash bx-xs"></i></button>
       `;
-    });
+      const [edit, toggle, remove] = actions.querySelectorAll("button");
+      edit.addEventListener("click", () => this.handleEditTodo(todo.id));
+      toggle.addEventListener("click", () => this.handleToggleStatus(todo.id));
+      remove.addEventListener("click", () => this.handleDeleteTodo(todo.id));
+      this.todosListBody.append(row);
+    }
   }
 
   handleEditTodo(id) {
-    const todo = this.todoManager.todos.find((t) => t.id === id);
-    if (todo) {
-      this.taskInput.value = todo.task;
-      this.todoManager.deleteTodo(id);
+    const todo = this.todoManager.todos.find((item) => item.id === id);
+    if (!todo) return;
+    this.editingTodoId = id;
+    this.taskInput.value = todo.task;
+    this.dateInput.value = /^\d{4}-\d{2}-\d{2}$/.test(todo.dueDate) ? todo.dueDate : "";
+    this.addBtn.innerHTML = "<i class='bx bx-check bx-sm'></i>";
+    this.addBtn.setAttribute("aria-label", "Save task");
+    this.taskInput.focus();
+  }
 
-      const handleUpdate = () => {
-        this.addBtn.innerHTML = "<i class='bx bx-plus bx-sm'></i>";
-        this.showAlertMessage("Todo updated successfully", "success");
-        this.showAllTodos();
-        this.addBtn.removeEventListener("click", handleUpdate);
-      };
-
-      this.addBtn.innerHTML = "<i class='bx bx-check bx-sm'></i>";
-      this.addBtn.addEventListener("click", handleUpdate);
-    }
+  resetEditor() {
+    this.editingTodoId = null;
+    this.taskInput.value = "";
+    this.dateInput.value = "";
+    this.addBtn.innerHTML = "<i class='bx bx-plus bx-sm'></i>";
+    this.addBtn.setAttribute("aria-label", "Add task");
   }
 
   handleToggleStatus(id) {
@@ -211,6 +220,7 @@ class UIManager {
 
   handleDeleteTodo(id) {
     this.todoManager.deleteTodo(id);
+    if (this.editingTodoId === id) this.resetEditor();
     this.showAlertMessage("Todo deleted successfully", "success");
     this.showAllTodos();
   }
