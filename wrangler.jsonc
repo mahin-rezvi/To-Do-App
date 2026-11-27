@@ -1,0 +1,6 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mahin-todo",
+  "compatibility_date": "2026-11-28",
+  "assets": { "directory": "./todo-list-main/todo-list-main" }
+}
